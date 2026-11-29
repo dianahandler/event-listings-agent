@@ -2,9 +2,9 @@
 
 A Claude-powered agent that drafts platform-specific event listings, checks every draft with code-based rules and an LLM judge, and measures reliability with repeatable evals.
 
-## Why I built it
+## Problem
 
-I publish listings for a weekly community event series in Austin. Every event goes out to about 10 places: the website, its SEO fields, Eventbrite, Meetup, Facebook and local event calendars. Each one has its own character limits, formats and style rules. Writing them by hand takes hours every week, and small mistakes slip through.
+A weekly community event series in Austin publishes every event to about 10 places: the website, its SEO fields, Eventbrite, Meetup, Facebook and local event calendars. Each platform has its own character limits, formats and style rules. Writing every listing by hand takes hours each week, and small mistakes slip through.
 
 This agent drafts each listing from one structured event file, then checks it before a person approves it.
 
