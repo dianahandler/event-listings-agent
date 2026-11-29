@@ -12,7 +12,7 @@ full_passes = 0
 
 for i in range(1, RUNS + 1):
     draft = draft_listing(event, rules)
-    checks = check_listing(draft, event, rules)
+    checks, reasons = check_listing(draft, event, rules)
 
     for name, passed in checks.items():
         passes_per_check[name] = passes_per_check.get(name, 0) + passed
@@ -20,6 +20,10 @@ for i in range(1, RUNS + 1):
     all_passed = all(checks.values())
     full_passes += all_passed
     print(f"Run {i}: {'PASS' if all_passed else 'FAIL'} ({len(draft)} chars) {draft}")
+
+    for name, passed in checks.items():
+        if not passed:
+            print(f"    FAIL {name}: {reasons.get(name, 'rule check failed')}")
 
 print(f"\nAll checks passed in {full_passes}/{RUNS} runs")
 for name, count in passes_per_check.items():

@@ -55,7 +55,8 @@ def draft_listing(event, rules, platform="seo_description"):
 
 
 def judge_listing(draft, event):
-    """Have Claude grade a draft's quality. Returns {check name: True/False}."""
+    """Have Claude grade a draft's quality.
+    Returns two dicts: {check name: True/False} and {check name: reason}."""
     questions = "\n".join(f'- "{name}": {q}' for name, q in JUDGE_QUESTIONS.items())
     prompt = f"""You are reviewing an event listing before it is published. Be strict.
 Answer each question about the draft with true or false.
@@ -71,16 +72,18 @@ Event details:
 
 Reply with only a JSON object using the question names as keys. For each question, give a short reason first, then the verdict, for example {{"grammatically correct": {{"reason": "...", "pass": true}}}}."""
     reply = ask_claude(prompt)
-    print("JUDGE REPLY:", reply)
     start, end = reply.find("{"), reply.rfind("}")
     if start == -1 or end == -1:
         raise ValueError(f"Judge did not return JSON:\n{reply}")
     answers = json.loads(reply[start:end + 1])
-    return {f"judge: {name}": bool(answers[name]["pass"]) for name in JUDGE_QUESTIONS}
+    results = {f"judge: {name}": bool(answers[name]["pass"]) for name in JUDGE_QUESTIONS}
+    reasons = {f"judge: {name}": answers[name]["reason"] for name in JUDGE_QUESTIONS}
+    return results, reasons
 
 
 def check_listing(draft, event, rules, platform="seo_description"):
-    """Check one draft with rule checks plus the judge. Returns {check name: True/False}."""
+    """Check one draft with rule checks plus the judge.
+    Returns two dicts: {check name: True/False} and {check name: reason}."""
     limit = rules["platforms"][platform]["max_chars"]
     results = {
         f"{limit} characters or fewer": len(draft) <= limit,
@@ -90,14 +93,18 @@ def check_listing(draft, event, rules, platform="seo_description"):
         "uses the event title": event["title"] in draft,
         "ends with punctuation": draft.endswith((".", "!")),
     }
-    results.update(judge_listing(draft, event))
-    return results
+    judge_results, reasons = judge_listing(draft, event)
+    results.update(judge_results)
+    return results, reasons
 
 
 if __name__ == "__main__":
     rules = load_yaml("rules.yaml")
     event = load_yaml("data/events/2026-12-02-violet-crown.yaml")
     draft = draft_listing(event, rules)
+    results, reasons = check_listing(draft, event, rules)
     print(f"Draft ({len(draft)} characters):\n{draft}\n")
-    for name, passed in check_listing(draft, event, rules).items():
+    for name, passed in results.items():
         print("PASS" if passed else "FAIL", "-", name)
+        if not passed and name in reasons:
+            print("    why:", reasons[name])
