@@ -1,0 +1,62 @@
+# Rules every event listing draft must follow.
+# The agent's checks and evals both read this file.
+
+required_details:        # every listing must include all of these
+  - venue_name
+  - venue_address
+  - date
+  - start_time
+  - rsvp_link
+  - age_policy           # e.g. 21+
+  - price                # e.g. Free
+
+voice:
+  banned_characters:
+    - "—"                # em dash: use a hyphen instead
+  banned_phrases: []
+  welcome_line: "Come solo or bring your friends"
+  audience_terms:
+    text: "lesbian, bisexual, queer, trans, and nonbinary"
+    required_on:
+      - do512_description
+      - chamber_description
+  venue_claims: "Never call the venue itself a lesbian bar. The event is the rotating lesbian bar, not the venue."
+  lineup_format: "<role> by <name>"   # e.g. "Live music by Eraste"
+
+platforms:
+  seo_title:
+    format: plain
+    max_chars: 40        # Squarespace adds the site name after it
+  seo_description:
+    format: plain
+    max_chars: 140       # also syncs to the Eventbrite summary
+  website_description:
+    format: markdown
+    max_chars: null
+    links: markdown
+  website_excerpt:
+    format: plain
+    max_chars: null
+  eventbrite_summary:
+    draft: false         # filled automatically by the Eventbrite sync
+    synced_from: seo_description
+  eventbrite_description:
+    format: markdown
+    max_chars: null
+    links: markdown
+  meetup_description:
+    format: markdown
+    max_chars: null
+    emoji: true
+  facebook_description:
+    format: plain
+    max_chars: null
+    links: raw_urls      # Facebook only links plain URLs
+    instagram_handles: plain_text
+    emoji: true
+  do512_description:
+    format: html
+    max_chars: null
+  chamber_description:
+    format: html
+    max_chars: null
