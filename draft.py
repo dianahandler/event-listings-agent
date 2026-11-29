@@ -1,15 +1,33 @@
+import json
 import yaml
 import anthropic
 from dotenv import load_dotenv
 
 load_dotenv()
 client = anthropic.Anthropic()
+MODEL = "claude-sonnet-5-5"
+
+JUDGE_QUESTIONS = {
+    "grammatically correct": "Is the grammar and punctuation correct, with 'and' before the last item in any list? Short listing-style fragments are fine, like 'Live music and flash tattoos at Violet Crown.'",
+    "reads naturally": "Does it read smoothly, the way a good event listing or search result would, with no awkward or repetitive phrasing?",
+    "accurate to the event": "Is every fact in it supported by the event details, with nothing invented?",
+}
 
 
 def load_yaml(path):
     """Read a YAML file and return its contents."""
     with open(path) as f:
         return yaml.safe_load(f)
+
+
+def ask_claude(prompt):
+    """Send one prompt to Claude and return the text of its reply."""
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=2000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return next(b.text for b in response.content if b.type == "text").strip()
 
 
 def build_prompt(event, rules, platform):
@@ -23,6 +41,7 @@ Rules:
 - Use the full venue name and mention the event's highlights.
 - Include the words "Austin" and "lesbian" naturally, and say who the event is for: Austin's sapphic, lesbian and queer women.
 - Use the event's title exactly as written: {event["title"]}.
+- Structure it as: <title> at <venue>: <highlights> for <audience>. Never attach the highlights to the audience with "with".
 - Return only the description, with no quotes or extra text.
 
 Event details:
@@ -31,24 +50,46 @@ Event details:
 
 def draft_listing(event, rules, platform="seo_description"):
     """Ask Claude for one draft and return its text."""
-    response = client.messages.create(
-        model="claude-sonnet-5-5",
-        max_tokens=2000,
-        messages=[{"role": "user", "content": build_prompt(event, rules, platform)}],
-    )
-    return next(b.text for b in response.content if b.type == "text").strip()
+    return ask_claude(build_prompt(event, rules, platform))
+
+
+def judge_listing(draft, event):
+    """Have Claude grade a draft's quality. Returns {check name: True/False}."""
+    questions = "\n".join(f'- "{name}": {q}' for name, q in JUDGE_QUESTIONS.items())
+    prompt = f"""You are reviewing an event listing before it is published. Be strict.
+Answer each question about the draft with true or false.
+
+Questions:
+{questions}
+
+Draft:
+{draft}
+
+Event details:
+{yaml.dump(event, sort_keys=False)}
+
+Reply with only a JSON object using the question names as keys. For each question, give a short reason first, then the verdict, for example {{"grammatically correct": {{"reason": "...", "pass": true}}}}."""
+    reply = ask_claude(prompt)
+    print("JUDGE REPLY:", reply)
+    start, end = reply.find("{"), reply.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError(f"Judge did not return JSON:\n{reply}")
+    answers = json.loads(reply[start:end + 1])
+    return {f"judge: {name}": bool(answers[name]["pass"]) for name in JUDGE_QUESTIONS}
 
 
 def check_listing(draft, event, rules, platform="seo_description"):
-    """Check one draft against the rules. Returns {check name: True/False}."""
+    """Check one draft with rule checks plus the judge. Returns {check name: True/False}."""
     limit = rules["platforms"][platform]["max_chars"]
-    return {
+    results = {
         f"{limit} characters or fewer": len(draft) <= limit,
         "no banned characters": not any(c in draft for c in rules["voice"]["banned_characters"]),
         "mentions the venue": event["venue"]["name"] in draft,
         "includes search keywords": all(k in draft.lower() for k in ["austin", "lesbian"]),
         "uses the event title": event["title"] in draft,
     }
+    results.update(judge_listing(draft, event))
+    return results
 
 
 if __name__ == "__main__":
