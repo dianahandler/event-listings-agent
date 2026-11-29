@@ -9,7 +9,7 @@ MODEL = "claude-sonnet-5-5"
 
 JUDGE_QUESTIONS = {
     "grammatically correct": "Is the grammar and punctuation correct, with 'and' before the last item in any list? Short listing-style fragments are fine, like 'Live music and flash tattoos at Violet Crown.'",
-    "reads naturally": "Does it read smoothly, the way a good event listing or search result would, with no awkward or repetitive phrasing?",
+    "reads naturally": "Does it read smoothly, the way a good event listing or search result would, with no awkward phrasing? Words repeated because they are part of the event title, venue name or audience are fine.",
     "accurate to the event": "Is every fact in it supported by the event details, with nothing invented?",
 }
 
@@ -42,6 +42,7 @@ Rules:
 - Include the words "Austin" and "lesbian" naturally, and say who the event is for: Austin's sapphic, lesbian and queer women.
 - Use the event's title exactly as written: {event["title"]}.
 - Structure it as: <title> at <venue>: <highlights> for <audience>. Never attach the highlights to the audience with "with".
+- Always use "and" before the last highlight, and end with a period.
 - Return only the description, with no quotes or extra text.
 
 Event details:
@@ -87,6 +88,7 @@ def check_listing(draft, event, rules, platform="seo_description"):
         "mentions the venue": event["venue"]["name"] in draft,
         "includes search keywords": all(k in draft.lower() for k in ["austin", "lesbian"]),
         "uses the event title": event["title"] in draft,
+        "ends with punctuation": draft.endswith((".", "!")),
     }
     results.update(judge_listing(draft, event))
     return results
