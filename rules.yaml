@@ -22,6 +22,11 @@ voice:
       - chamber_description
   venue_claims: "Never call the venue itself a lesbian bar. The event is the rotating lesbian bar, not the venue."
   lineup_format: "<role> by <name>"   # e.g. "Live music by Eraste"
+  style_rules:
+    - Vendors do not need to be named. Say what they offer, like "flash tattoos" or "oddities". If a vendor offers many things, use the first 1 or 2 and "and more". When a vendor or food provider is named, write it as "<thing> by <name>", like "food by Yellow Ranger".
+    - Use "a" or "an" before a single item when it reads naturally, like "a free tattoo giveaway".
+    - Describe giveaways by what they are, like "free tattoo giveaway" or "free tattoo giveaways". Never say "free tattoos" unless free tattoos happen at the event.
+    - Never add opinions or adjectives that are not in the event details, like "great drinks".
 
 platforms:
   seo_title:
